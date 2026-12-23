@@ -1,0 +1,105 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Scaletta</title><style>
+/* app a tutto schermo: barra trasporto, arrangiamento, editor, ispettore, take */
+:root{color-scheme:dark;--bg:#101216;--p:#191c22;--p2:#21252d;--l:#2e333d;--t:#e9ebef;--m:#8c93a1;--a:#ffab2e;--b:#46d6c0;
+--disp:'Barlow Semi Condensed','Arial Narrow',sans-serif;--body:'Barlow',system-ui,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--t);font:14px/1.35 var(--body)}
+button,select,input{font:inherit;color:var(--t);background:var(--p2);border:1px solid #3a404c;border-radius:4px;padding:5px 9px}
+button{cursor:pointer;box-shadow:inset 0 1px 0 #ffffff12,0 1px 2px #0008}button:hover{background:#2b303a}button:active{transform:translateY(1px)}
+:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+h2{font:600 15px var(--disp);margin:0;letter-spacing:.02em}
+label{color:var(--m);font-size:12px;display:flex;gap:6px;align-items:center}
+.bar{display:flex;flex-wrap:wrap;gap:9px;align-items:center;padding:8px 14px;background:linear-gradient(#242932,#1a1d24);border-bottom:1px solid #000}
+.logo{font:700 20px var(--disp);letter-spacing:.04em;display:flex;align-items:center;gap:7px}
+.logo i{width:4px;background:var(--a);display:block;height:16px;box-shadow:7px -3px 0 var(--b),14px 2px 0 #ff5d73;margin-right:14px}
+.transport{display:flex;gap:4px}.transport button{min-width:40px;height:34px}
+#trans{background:var(--a);color:#1b1204;border-color:var(--a);font-weight:600}
+.playing{box-shadow:0 0 0 2px #fff6,0 0 14px var(--a)!important}
+.lcd{background:#07090b;border:1px solid #000;border-radius:5px;padding:3px 12px;min-width:200px;box-shadow:inset 0 2px 6px #000}
+.lcd b{display:block;font:600 22px var(--disp);color:var(--b);font-variant-numeric:tabular-nums}
+.lcd span{font-size:12px;color:var(--m);display:block;min-height:16px}
+#bpm{width:66px}
+.pane{background:var(--p);border-bottom:1px solid #000;padding:10px 14px}
+.head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.scroll{overflow-x:auto}
+#arr{min-width:620px;position:relative}
+#line{display:flex;gap:2px}
+.sec{min-width:0;padding:0;text-align:left;border:0;background:#262a33;border-radius:4px;overflow:hidden}
+.sec span{display:block;background:var(--c);color:#111;font:600 14px var(--disp);padding:2px 7px;white-space:nowrap}
+.sec small{display:block;padding:0 7px;color:var(--m);font-size:11px}
+.sec canvas{display:block;width:100%;height:42px}
+.sec.empty{background:repeating-linear-gradient(135deg,#1d2027 0 6px,#232730 6px 12px)}
+.sec.empty span{opacity:.45}
+.sec.cur{outline:2px solid #fff;outline-offset:-2px}
+#head{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 8px #fff;display:none;pointer-events:none}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 250px}
+.side{background:var(--p2);border-left:1px solid #000;padding:12px;display:flex;flex-direction:column;gap:12px}
+#cont{background:linear-gradient(#57e3cf,#33bca8);color:#05201c;border-color:#46d6c0;font:700 16px var(--disp);padding:7px 16px}
+.note{color:var(--m);font-size:12px;margin:0}
+.tr{display:grid;grid-template-columns:276px minmax(0,1fr);gap:10px;align-items:center;padding:3px 0;border-top:1px solid #0007}
+.nm{display:flex;gap:6px;align-items:center;border-left:4px solid var(--c);padding-left:7px}
+.nm button{width:68px;text-align:left;padding:4px 7px}
+.nm button.on{color:var(--c);border-color:var(--c)}
+.nm select{width:98px;font-size:12px;padding:3px}
+.meter{width:8px;height:28px;background:#07090b;border-radius:2px;position:relative;overflow:hidden;flex:none}
+.meter i{position:absolute;inset:0;background:linear-gradient(#ff5d73,#ffd23f 30%,#46d67a);transform:scaleY(0);transform-origin:bottom;transition:transform .22s ease-out}
+.vol{width:24px;flex:1;min-width:58px;accent-color:var(--c);padding:0;background:none;border:0}
+.steps{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px}
+.st{height:34px;padding:0;border-radius:3px;background:#242932;border-color:#0006}
+.st:nth-child(8n+1),.st:nth-child(8n+2),.st:nth-child(8n+3),.st:nth-child(8n+4){background:#2c323d}
+.st.x{background:var(--c);box-shadow:inset 0 2px 0 #fff5,0 0 8px color-mix(in srgb,var(--c) 45%,transparent)}
+.st.ph{filter:brightness(1.9);outline:1px solid #fff}
+.off .steps{opacity:.28}
+.ruler{margin-bottom:2px}.ruler .steps span{font:11px var(--disp);color:var(--m);text-align:left}
+details{margin-top:10px;background:#14171c;border-radius:5px;padding:6px 10px}
+summary{cursor:pointer;color:var(--b);font:600 14px var(--disp)}
+.ro .tr{border:0;padding:1px 0}.ro .st{height:9px;pointer-events:none;box-shadow:none}.ro .nm{font-size:12px}
+#chords{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#chords b{text-align:center;padding:12px 4px;background:#14171c;border-radius:5px;border-bottom:3px solid #b58cff;font:600 20px var(--disp)}
+#chords b.ph{background:#b58cff;color:#160b2b}
+#chords .note{grid-column:1/-1}
+.side label{justify-content:space-between}
+.side .row{display:flex;gap:6px;flex-wrap:wrap}
+#takes{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#takes label{background:#14171c;border-radius:5px;padding:6px 10px;color:var(--t);border-left:3px solid var(--b)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media(max-width:900px){.work{grid-template-columns:minmax(0,1fr)}.side{border-left:0;border-top:1px solid #000}
+.tr{grid-template-columns:minmax(0,1fr);gap:3px}.st{height:28px}.ruler{display:none}}
+
+.nm{flex-wrap:nowrap}.tr{grid-template-columns:330px minmax(0,1fr)}.nm select{width:118px}.nm .ch{width:52px}.nm .vst{width:auto;padding:3px 7px;font-size:12px}
+.mas{border-left:4px solid var(--a);background:#14171c;border-radius:5px;padding:10px 12px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.mas input{width:68px}
+@media(max-width:900px){.tr{grid-template-columns:minmax(0,1fr)}}</style></head><body>
+<header class="bar">
+ <div class="logo"><i></i>Scaletta</div>
+ <div class="transport"><button id="stop">■</button><button id="trans">▶ Passaggio</button><button id="solo">▶ Parte</button><button id="song">▶ Brano</button></div>
+ <div class="lcd"><b id="pos">001 . 1 . 1</b><span id="now"></span></div>
+ <label>BPM <input id="bpm" type="number" min="60" max="200"></label>
+ <label>Tonalità <select id="key"></select></label>
+ <label>Genere <select id="genre"><option value="house">House</option><option value="techno">Techno</option><option value="ambient">Ambient</option></select></label>
+ <button id="new">Nuovo brano</button><button id="open">Apri</button><button id="save">Salva</button>
+ <button id="audio">Scheda audio</button><label><input type="checkbox" id="mon"> Ascolta ingressi</label>
+ <label>MIDI ritardo ms <input id="offset" type="number" style="width:64px"></label>
+</header>
+<section class="pane">
+ <div class="head"><h2>Arrangiamento</h2><div class="row"><button data-a="left">←</button><button data-a="right">→</button><button data-a="add">+ Parte</button><button data-a="del">Togli parte</button></div></div>
+ <div class="scroll"><div id="arr"><div id="line"></div><div id="head"></div></div></div>
+</section>
+<div class="work">
+ <main class="pane">
+  <div class="head"><div><h2 id="ctitle"></h2><p class="note" id="hint"></p></div><button id="cont">Continua da qui</button></div>
+  <div class="mas"><h2>Maschine</h2><button id="mload">Carica VST3</button><button id="mopen">Apri plugin</button><span id="mname" class="note"></span>
+   <label>Nota scena per questa parte <input id="trig" type="number" min="0" max="127" placeholder="no"></label>
+   <label>Canale <input id="trigch" type="number" min="1" max="16"></label></div>
+  <div id="cur"></div>
+  <details open class="ro"><summary id="ptitle"></summary><div id="prev"></div></details>
+ </main>
+ <aside class="side">
+  <h2>Parte</h2><label>Nome <input id="sname" style="width:150px"></label>
+  <label>Battute <select id="sbars"><option>4</option><option>8</option><option>16</option><option>32</option></select></label>
+  <h2>Accordi</h2><div id="chords"></div>
+  <div class="row"><button data-c="keep">Tieni i precedenti</button><button data-c="vary">Varia</button></div>
+  <label>Giro <select id="prog" style="max-width:190px"></select></label>
+  <h2>MIDI clock</h2><p class="note">Uscite che ricevono tempo, start e stop.</p><div id="clocks"></div>
+ </aside>
+</div>
+<script type="module" src="app.js"></script></body></html>

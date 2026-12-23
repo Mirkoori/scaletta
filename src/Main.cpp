@@ -358,11 +358,14 @@ private:
         if (auto* p = engine.plugins[s].get())
         {
             if (windows[s] == nullptr)
-                windows[s] = std::make_unique<PluginWindow> (*p, [this, s]
+            {
+                // fuori dalla lambda: MSVC non risolve "this" nelle lambda annidate
+                Component::SafePointer<MainComponent> safe (this);
+                windows[s] = std::make_unique<PluginWindow> (*p, [safe, s]
                 {
-                    MessageManager::callAsync ([safe = Component::SafePointer<MainComponent> (this), s]
-                                               { if (safe != nullptr) safe->windows[s].reset(); });
+                    MessageManager::callAsync ([safe, s] { if (safe != nullptr) safe->windows[s].reset(); });
                 });
+            }
             windows[s]->toFront (true);
         }
     }

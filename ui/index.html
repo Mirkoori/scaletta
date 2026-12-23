@@ -68,7 +68,14 @@ summary{cursor:pointer;color:var(--b);font:600 14px var(--disp)}
 .nm{flex-wrap:nowrap}.tr{grid-template-columns:330px minmax(0,1fr)}.nm select{width:118px}.nm .ch{width:52px}.nm .vst{width:auto;padding:3px 7px;font-size:12px}
 .mas{border-left:4px solid var(--a);background:#14171c;border-radius:5px;padding:10px 12px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .mas input{width:68px}
-@media(max-width:900px){.tr{grid-template-columns:minmax(0,1fr)}}</style></head><body>
+@media(max-width:900px){.tr{grid-template-columns:minmax(0,1fr)}}.trk{border-top:1px solid #0007;padding:6px 0 6px 8px;border-left:4px solid var(--c)}.trk.sel{background:#ffffff0a}
+.ro .trk{padding:1px 0;border:0}.trk .steps{margin-top:5px}.trk.off .wave{opacity:.3}
+.io{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.io select{max-width:160px;font-size:12px;padding:3px}.io button{padding:3px 8px;font-size:12px}
+.tname{width:96px;color:var(--c);font-weight:600}.recb{color:#ff5d73}
+.wave{width:100%;height:44px;display:block;background:#14171c;border-radius:4px;margin-top:5px}
+.tk{background:#14171c;border-radius:5px;padding:5px 8px;display:flex;gap:8px;align-items:center}
+.ruler,.tr.ruler{display:none}
+</style></head><body>
 <header class="bar">
  <div class="logo"><i></i>Scaletta</div>
  <div class="transport"><button id="stop">■</button><button id="trans">▶ Passaggio</button><button id="solo">▶ Parte</button><button id="song">▶ Brano</button></div>
@@ -77,7 +84,7 @@ summary{cursor:pointer;color:var(--b);font:600 14px var(--disp)}
  <label>Tonalità <select id="key"></select></label>
  <label>Genere <select id="genre"><option value="house">House</option><option value="techno">Techno</option><option value="ambient">Ambient</option></select></label>
  <button id="new">Nuovo brano</button><button id="open">Apri</button><button id="save">Salva</button>
- <button id="audio">Scheda audio</button><label><input type="checkbox" id="mon"> Ascolta ingressi</label>
+ <button id="audio">Scheda audio</button><label><input type="checkbox" id="mon"> Ascolta i synth</label>
  <label>MIDI ritardo ms <input id="offset" type="number" style="width:64px"></label>
 </header>
 <section class="pane">
@@ -90,7 +97,7 @@ summary{cursor:pointer;color:var(--b);font:600 14px var(--disp)}
   <div class="mas"><h2>Maschine</h2><button id="mload">Carica VST3</button><button id="mopen">Apri plugin</button><span id="mname" class="note"></span>
    <label>Nota scena per questa parte <input id="trig" type="number" min="0" max="127" placeholder="no"></label>
    <label>Canale <input id="trigch" type="number" min="1" max="16"></label></div>
-  <div id="cur"></div>
+  <div id="cur"></div><button id="addtr">+ Traccia</button>
   <details open class="ro"><summary id="ptitle"></summary><div id="prev"></div></details>
  </main>
  <aside class="side">
@@ -102,4 +109,5 @@ summary{cursor:pointer;color:var(--b);font:600 14px var(--disp)}
   <h2>MIDI clock</h2><p class="note">Uscite che ricevono tempo, start e stop.</p><div id="clocks"></div>
  </aside>
 </div>
+<section class="pane"><div class="head"><h2>Take registrate</h2><div class="row"><span id="size" class="note"></span><button id="clean">Cestina le take non usate</button></div></div><div id="takes"></div></section>
 <script type="module" src="app.js"></script></body></html>

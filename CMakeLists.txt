@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Scaletta VERSION 0.2.1 LANGUAGES C CXX)
+project(Scaletta VERSION 0.3.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 include(FetchContent)
 if(DEFINED JUCE_DIR_LOCAL)

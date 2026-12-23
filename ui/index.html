@@ -75,6 +75,25 @@ summary{cursor:pointer;color:var(--b);font:600 14px var(--disp)}
 .wave{width:100%;height:44px;display:block;background:#14171c;border-radius:4px;margin-top:5px}
 .tk{background:#14171c;border-radius:5px;padding:5px 8px;display:flex;gap:8px;align-items:center}
 .ruler,.tr.ruler{display:none}
+
+[hidden]{display:none!important}
+.tabs{display:flex;gap:4px;margin-left:auto}.tabs button[aria-pressed=true]{background:var(--a);color:#1b1204;border-color:var(--a);font-weight:600}
+#ttabs{margin-bottom:8px}#ttabs button{border-left:4px solid var(--c);text-align:left}#ttabs button.sel{background:#3a414f;outline:1px solid var(--c)}#ttabs button.muted{opacity:.5}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#666;margin-right:6px}.dot.ok{background:#46d67a}.dot.bad{background:#ff5d73}
+.roll{display:grid;grid-template-columns:52px minmax(0,1fr);background:#14171c;border-radius:6px;margin-top:8px;overflow:hidden}
+.keys button{display:block;width:100%;height:22px;padding:0 6px;border:0;border-radius:0;box-shadow:none;font-size:12px;text-align:right;border-bottom:1px solid #000}
+.keys div,.chead{height:24px}
+.lanes{overflow-x:auto}.inner{position:relative;min-width:100%}
+.chead{display:flex;border-bottom:1px solid #000}.chead span{flex:1;padding:3px 6px;font-weight:600;color:#c9a8ff;white-space:nowrap;overflow:hidden;border-left:1px solid #555}
+.lane{position:relative;height:22px;border-bottom:1px solid #0006;cursor:pointer;background-image:linear-gradient(90deg,#666 1px,transparent 1px),linear-gradient(90deg,#ffffff14 1px,transparent 1px);background-size:var(--bar) 100%,var(--beat) 100%}
+.lane.tone{background-color:#232836}
+.nt{position:absolute;top:2px;height:18px;border-radius:3px;background:var(--c);color:#0c0e12;font-size:11px;font-weight:600;line-height:18px;padding:0 3px;overflow:hidden;white-space:nowrap}
+#head2{position:absolute;top:0;bottom:0;width:2px;background:#fff;pointer-events:none;display:none}
+.small .keys button,.small .lane{height:14px;line-height:14px;font-size:11px}.small .nt{height:11px;top:1px;line-height:11px;font-size:0}.small .lane{cursor:default}
+.card{background:var(--p2);border-left:4px solid var(--c);border-radius:6px;padding:10px 12px;margin-bottom:8px}
+.card .row select{max-width:230px}.card label{flex-direction:column;align-items:flex-start;gap:2px}
+.lvl{width:120px;height:8px;background:#07090b;border-radius:3px;overflow:hidden}.lvl i{display:block;height:100%;width:0;background:#46d67a}
+.err{color:#ff8b9b;font-size:13px;margin:6px 0 0}
 </style></head><body>
 <header class="bar">
  <div class="logo"><i></i>Scaletta</div>
@@ -84,21 +103,18 @@ summary{cursor:pointer;color:var(--b);font:600 14px var(--disp)}
  <label>Tonalità <select id="key"></select></label>
  <label>Genere <select id="genre"><option value="house">House</option><option value="techno">Techno</option><option value="ambient">Ambient</option></select></label>
  <button id="new">Nuovo brano</button><button id="open">Apri</button><button id="save">Salva</button>
- <button id="audio">Scheda audio</button><label><input type="checkbox" id="mon"> Ascolta i synth</label>
- <label>MIDI ritardo ms <input id="offset" type="number" style="width:64px"></label>
+ <nav class="tabs"><button id="vsong" aria-pressed="true">Brano</button><button id="vstudio" aria-pressed="false">Studio · ingressi</button></nav>
 </header>
-<section class="pane">
+<section class="pane" id="parr">
  <div class="head"><h2>Arrangiamento</h2><div class="row"><button data-a="left">←</button><button data-a="right">→</button><button data-a="add">+ Parte</button><button data-a="del">Togli parte</button></div></div>
  <div class="scroll"><div id="arr"><div id="line"></div><div id="head"></div></div></div>
 </section>
-<div class="work">
+<div class="work" id="pbrano">
  <main class="pane">
   <div class="head"><div><h2 id="ctitle"></h2><p class="note" id="hint"></p></div><button id="cont">Continua da qui</button></div>
-  <div class="mas"><h2>Maschine</h2><button id="mload">Carica VST3</button><button id="mopen">Apri plugin</button><span id="mname" class="note"></span>
-   <label>Nota scena per questa parte <input id="trig" type="number" min="0" max="127" placeholder="no"></label>
-   <label>Canale <input id="trigch" type="number" min="1" max="16"></label></div>
-  <div id="cur"></div><button id="addtr">+ Traccia</button>
-  <details open class="ro"><summary id="ptitle"></summary><div id="prev"></div></details>
+  <div id="ttabs" class="row"></div>
+  <div id="cur"></div>
+  <details open><summary id="ptitle"></summary><div id="prev"></div></details>
  </main>
  <aside class="side">
   <h2>Parte</h2><label>Nome <input id="sname" style="width:150px"></label>
@@ -106,8 +122,17 @@ summary{cursor:pointer;color:var(--b);font:600 14px var(--disp)}
   <h2>Accordi</h2><div id="chords"></div>
   <div class="row"><button data-c="keep">Tieni i precedenti</button><button data-c="vary">Varia</button></div>
   <label>Giro <select id="prog" style="max-width:190px"></select></label>
-  <h2>MIDI clock</h2><p class="note">Uscite che ricevono tempo, start e stop.</p><div id="clocks"></div>
+  <label>Nota scena Maschine <input id="trig" type="number" min="0" max="127" placeholder="no" style="width:70px"></label>
  </aside>
 </div>
-<section class="pane"><div class="head"><h2>Take registrate</h2><div class="row"><span id="size" class="note"></span><button id="clean">Cestina le take non usate</button></div></div><div id="takes"></div></section>
+<main class="pane" id="pstudio" hidden>
+ <div class="head"><h2>Studio · si imposta una volta sola</h2><div class="row"><span id="dev" class="note"></span><button id="audio">Scheda audio</button><label><input type="checkbox" id="mon"> Ascolta i synth</label></div></div>
+ <p class="note" id="shint"></p>
+ <div id="cards"></div>
+ <button id="addtr">+ Aggiungi strumento</button>
+ <div class="mas"><h2>Maschine</h2><button id="mload">Carica VST3</button><button id="mopen">Apri plugin</button><span id="mname" class="note"></span><label>Canale <input id="trigch" type="number" min="1" max="16"></label></div>
+ <h2>MIDI clock</h2><p class="note">Uscite che ricevono tempo, start e stop.</p><div id="clocks" class="row"></div>
+ <label style="margin-top:8px">Ritardo MIDI ms <input id="offset" type="number" style="width:70px"></label>
+</main>
+<section class="pane" id="ptakes"><div class="head"><h2>Take registrate</h2><div class="row"><span id="size" class="note"></span><button id="clean">Cestina le take non usate</button></div></div><div id="takes"></div></section>
 <script type="module" src="app.js"></script></body></html>

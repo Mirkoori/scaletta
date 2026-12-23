@@ -38,11 +38,17 @@ public:
     std::atomic<bool> playing { false }, monitor { false };
     std::atomic<int> posBar { 0 }, posStep { 0 }, countIn { 0 };
     std::atomic<bool> recordingDone { false };
+    std::atomic<float> level[kTracks] {};                   // picco dell'ingresso di ogni traccia, per le spie
+    std::map<String, int> lastNote;                         // ultima nota arrivata da ogni porta (sotto inLock)
+
+    int noteFrom (const String& id) { const ScopedLock l (inLock); const auto it = lastNote.find (id); return it == lastNote.end() ? -1 : it->second; }
+    void inject (int slot, const MidiMessage& m) { const ScopedLock l (lock); injected[slot].addEvent (m, 0); }
 
     void handleIncomingMidiMessage (MidiInput* source, const MidiMessage& m) override
     {
         if (! (m.isNoteOnOrOff() || m.isController() || m.isPitchWheel() || m.isChannelPressure())) return;
         const ScopedLock l (inLock);
+        if (source != nullptr && m.isNoteOn()) lastNote[source->getIdentifier()] = m.getNoteNumber();
         if (source != nullptr && source->getIdentifier() == listenTo) incoming.addEvent (m, 0);
     }
 
@@ -149,6 +155,19 @@ public:
         const ScopedLock l (lock);
         if (song == nullptr) return;
 
+        for (int t = 0; t < kTracks; ++t)
+        {
+            const auto& r = song->routes[t];
+            float peak = 0;
+            for (int c : { r.inL, r.inR })
+                if (c >= 0 && c < numIn)
+                {
+                    const auto range = FloatVectorOperations::findMinAndMax (in[c], n);
+                    peak = jmax (peak, -range.getStart(), range.getEnd());
+                }
+            level[t] = jmax (peak, level[t] * 0.9f);
+        }
+
         if (monitor)                                   // ingressi assegnati alle tracce, verso le uscite 1-2
         {
             bool used[64] = {};
@@ -168,6 +187,7 @@ public:
 
         MidiBuffer midi[kSlots];
         std::map<MidiOutput*, MidiBuffer> hw;
+        for (int i = 0; i < kSlots; ++i) { midi[i].addEvents (injected[i], 0, -1, 0); injected[i].clear(); }
         auto send = [&] (const Route& r, const MidiMessage& m, int at)
         {
             if (r.slot >= 0)          midi[r.slot].addEvent (m, at);
@@ -342,7 +362,7 @@ private:
 
     struct Pending { Route route; int note; int64 offTick; };
     CriticalSection lock, inLock;
-    MidiBuffer incoming;
+    MidiBuffer incoming, injected[kSlots];
     String listenTo;
     std::unique_ptr<Recording> rec;
     struct Voice { std::shared_ptr<Sample> sample; double pos, step; int start, left; };
@@ -464,6 +484,9 @@ private:
                 }
                 done (list);
             })
+            .withNativeFunction ("test", [this] (const Array<var>& a, Done done)       // (uscita, canale, nota, traccia)
+            { done (testNote (a[0].toString(), jlimit (1, 16, (int) a[1]), jlimit (0, 127, (int) a[2]), jlimit (0, kTracks - 1, (int) a[3]))); })
+            .withNativeFunction ("status", [this] (const Array<var>&, Done done) { done (status()); })
             .withNativeFunction ("record", [this] (const Array<var>& a, Done done)
             { engine.record (jlimit (0, kTracks - 1, (int) a[0]), jlimit (1, 64, (int) a[1])); done (var()); })
             .withNativeFunction ("trashFiles", [this] (const Array<var>& a, Done done)
@@ -492,6 +515,55 @@ private:
             .withNativeFunction ("loadAutosave", [this] (const Array<var>&, Done done) { done (read (autosaveFile())); })
             .withNativeFunction ("saveSong",    [this] (const Array<var>& a, Done done) { chooseSong (true, a[0].toString(), done); })
             .withNativeFunction ("openSong",    [this] (const Array<var>&, Done done) { chooseSong (false, {}, done); });
+    }
+
+    // Manda una nota di mezzo secondo. Restituisce il motivo se non puo' partire, altrimenti stringa vuota.
+    String testNote (const String& dest, int channel, int note, int track)
+    {
+        const auto on = MidiMessage::noteOn (channel, note, (uint8) 100);
+        const auto off = MidiMessage::noteOff (channel, note);
+        if (dest.isEmpty()) return "Scegli prima dove mandare le note.";
+        if (engine.devices.getCurrentAudioDevice() == nullptr && dest == "vst") return "Nessuna scheda audio aperta.";
+        Component::SafePointer<MainComponent> safe (this);
+        if (dest == "vst")
+        {
+            if (engine.plugins[track + 1] == nullptr) return "Nessun VST caricato su questa traccia.";
+            engine.inject (track + 1, on);
+            Timer::callAfterDelay (500, [safe, off, track] { if (safe != nullptr) safe->engine.inject (track + 1, off); });
+            return {};
+        }
+        auto* o = engine.output (dest);
+        if (o == nullptr) return "La porta MIDI non si apre: chiudi gli altri programmi che la usano (Ableton, MIDI Control Center...) e riprova.";
+        o->sendMessageNow (on);
+        Timer::callAfterDelay (500, [safe, dest, off] { if (safe != nullptr) if (auto* p = safe->engine.output (dest)) p->sendMessageNow (off); });
+        return {};
+    }
+
+    var status()
+    {
+        auto* o = new DynamicObject();
+        auto* d = engine.devices.getCurrentAudioDevice();
+        o->setProperty ("device", d != nullptr ? d->getName() : String());
+        Array<var> levels;
+        for (auto& l : engine.level) levels.add (l.load());
+        o->setProperty ("levels", levels);
+        auto* notes = new DynamicObject();
+        Array<var> closed;
+        for (auto& in : MidiInput::getAvailableDevices())
+        {
+            const int n = engine.noteFrom (in.identifier);
+            if (n >= 0) notes->setProperty (Identifier ("p" + String::toHexString (in.identifier.hashCode64())), var (Array<var> { in.identifier, n }));
+            if (! engine.devices.isMidiInputDeviceEnabled (in.identifier)) closed.add (in.identifier);
+        }
+        Array<var> heard;
+        for (auto& p : notes->getProperties()) heard.add (p.value);
+        delete notes;
+        o->setProperty ("heard", heard);
+        o->setProperty ("closedInputs", closed);
+        Array<var> failed;
+        for (auto& [id, out] : engine.outputs) if (out == nullptr) failed.add (id);
+        o->setProperty ("failedOutputs", failed);
+        return var (o);
     }
 
     static int slotOf (const var& v) { return jlimit (0, kSlots - 1, (int) v); }

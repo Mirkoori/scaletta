@@ -1,4 +1,4 @@
-# Scaletta 0.2
+# Scaletta 0.3
 
 Programma per costruire la struttura di un brano una parte dopo l'altra, con Maschine (VST3) e synth hardware via MIDI.
 
@@ -8,16 +8,14 @@ Non è firmato: su Windows "Ulteriori informazioni > Esegui comunque"; su Mac cl
 (se resta bloccato: Impostazioni > Privacy e sicurezza > Apri comunque).
 
 ## Prima prova
-1. Scheda audio: scegli il driver (su Windows ASIO) e le uscite.
-2. Maschine: Carica VST3, poi configurala dalla sua finestra.
-3. Per Basso, Accordi, Lead ed Extra scegli uscita MIDI e canale.
-4. Spunta le uscite che devono ricevere il MIDI clock.
-5. "Ascolta ingressi" manda i synth alle uscite. Lascialo spento se ascolti già dalla scheda (rischio di doppio segnale o rientri).
+1. In alto a destra: "Studio · ingressi". Scegli la scheda audio (su Windows ASIO).
+2. Per ogni strumento: "Note verso" (porta MIDI del synth), Canale (parte da 1), poi "Prova": il synth deve suonare.
+3. "Suono con" è il controller; suonando compare il nome della nota. "Audio: entra da" è l'ingresso della scheda.
+4. Torna su "Brano": le note hanno il loro nome. Clic per aggiungerle o toglierle, clic sul nome a sinistra per ascoltarle.
 
 ## Registrare
-Su ogni traccia: Ingresso audio (dove entra il synth), Suono da (controller o tastiera del synth), Uscita MIDI e canale.
-"● REC": una battuta di conteggio, poi registra audio e MIDI per tutta la parte.
-Se "Suono da" è vuoto, il synth esegue la griglia e ne registra l'audio.
+In "Brano" scegli la traccia e premi "● Registra": una battuta di conteggio, poi audio e MIDI per tutta la parte.
+Se non c'è un controller, il synth suona le note scritte e ne registra l'audio.
 I file stanno in Musica/Scaletta/Registrazioni. "Cestina le take non usate" li sposta nel cestino.
 L'audio registrato segue il BPM e gli accordi del momento: se li cambi, va rifatto.
 

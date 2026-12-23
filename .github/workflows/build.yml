@@ -27,6 +27,8 @@ jobs:
           cd build/Scaletta_artefacts/Release
           if [ "$RUNNER_OS" = "macOS" ]; then
             codesign --force --deep -s - Scaletta.app
+            otool -l Scaletta.app/Contents/MacOS/Scaletta | grep -E "minos|version "
+            grep -A1 LSMinimumSystemVersion Scaletta.app/Contents/Info.plist || true
             zip -qry ../../../Scaletta-macOS.zip Scaletta.app
           else
             7z a ../../../Scaletta-Windows.zip Scaletta.exe

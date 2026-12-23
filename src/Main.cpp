@@ -667,15 +667,21 @@ private:
         const var v = JSON::parse (source);
         if (! v.isObject()) return {};
         Array<var> names;
+        // I file di versioni precedenti hanno meno plugin: mai leggere oltre la fine dell'elenco.
+        const auto* saved = v["plugins"].getArray();
+        // Se l'avvio precedente si è chiuso mentre caricava un plugin, stavolta non si ricarica.
+        const auto marker = dataDir.getChildFile ("caricamento-plugin");
+        const bool skip = marker.existsAsFile();
+        marker.replaceWithText ("1");
         for (int i = 0; i < kSlots; ++i)
         {
             windows[i].reset();
-            const var p = v["plugins"][i];
+            const var p = saved != nullptr && i < saved->size() ? saved->getReference (i) : var();
             const String path = p["file"].toString();
             String name;
             missing[i] = var();
             if (path.isEmpty()) { engine.removePlugin (i); files[i] = File(); }
-            else if (engine.loadPlugin (i, File (path)).isEmpty())
+            else if (! skip && engine.loadPlugin (i, File (path)).isEmpty())
             {
                 files[i] = File (path);
                 MemoryBlock m;
@@ -686,6 +692,7 @@ private:
             else { engine.removePlugin (i); files[i] = File(); missing[i] = p; name = "MANCA: " + File (path).getFileName(); }
             names.add (name);
         }
+        marker.deleteFile();
         auto* o = new DynamicObject();
         o->setProperty ("ui", v["ui"]); o->setProperty ("plugins", names);
         return var (o);
@@ -753,7 +760,7 @@ class ScalettaApp : public JUCEApplication
 {
 public:
     const String getApplicationName() override    { return "Scaletta"; }
-    const String getApplicationVersion() override { return "0.2.0"; }
+    const String getApplicationVersion() override { return "0.2.1"; }
     void initialise (const String&) override      { window = std::make_unique<Window>(); }
     void shutdown() override                      { window.reset(); }
 
